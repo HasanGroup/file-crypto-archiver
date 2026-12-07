@@ -1,0 +1,380 @@
+﻿<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ООП Модуль архивации и шифрования файлов (Web Demo)</title>
+  <style>
+    :root {
+      --bg: #181c24;
+      --panel: #232936;
+      --input: #0f1218;
+      --accent: #2563eb;
+      --accent-hover: #1d4ed8;
+      --title: #60a5fa;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --ok: #34d399;
+      --err: #f87171;
+      --border: #334155;
+    }
+    * { box-sizing: border-box; font-family: "Segoe UI", system-ui, -apple-system, sans-serif; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      background: var(--bg);
+      color: var(--text);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+    }
+    .app {
+      width: 100%;
+      max-width: 780px;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 24px;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.45);
+    }
+    h1 {
+      margin: 0 0 6px;
+      font-size: 22px;
+      color: var(--title);
+    }
+    .subtitle {
+      margin: 0 0 20px;
+      font-size: 13px;
+      color: var(--muted);
+    }
+    label {
+      display: block;
+      font-size: 13px;
+      color: var(--muted);
+      margin-bottom: 6px;
+    }
+    .row {
+      display: flex;
+      gap: 10px;
+      margin-bottom: 14px;
+      flex-wrap: wrap;
+    }
+    input[type="text"], input[type="password"], select {
+      width: 100%;
+      padding: 10px 12px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--input);
+      color: var(--text);
+      font-size: 14px;
+    }
+    input:disabled { opacity: 0.45; cursor: not-allowed; }
+    .grow { flex: 1 1 260px; }
+    .btn {
+      padding: 10px 16px;
+      border-radius: 8px;
+      border: none;
+      background: #334155;
+      color: var(--text);
+      font-size: 14px;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+    .btn:hover { background: #475569; }
+    .btn-primary {
+      background: var(--accent);
+      font-weight: 600;
+      width: 100%;
+      padding: 12px 18px;
+      font-size: 15px;
+    }
+    .btn-primary:hover { background: var(--accent-hover); }
+    .modes {
+      display: flex;
+      gap: 18px;
+      align-items: center;
+      padding-top: 6px;
+      flex-wrap: wrap;
+    }
+    .modes label {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      color: var(--text);
+      margin: 0;
+      cursor: pointer;
+    }
+    .stats {
+      margin: 14px 0 10px;
+      font-size: 14px;
+      color: var(--muted);
+      min-height: 20px;
+    }
+    .log {
+      width: 100%;
+      height: 130px;
+      padding: 12px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--input);
+      color: var(--ok);
+      font-family: Consolas, monospace;
+      font-size: 13px;
+      overflow-y: auto;
+      white-space: pre-wrap;
+    }
+    .download-bar {
+      margin-top: 12px;
+      display: none;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      padding: 10px 14px;
+      background: #172554;
+      border: 1px solid #1d4ed8;
+      border-radius: 8px;
+      font-size: 13px;
+    }
+    .download-link {
+      color: #93c5fd;
+      font-weight: 600;
+      text-decoration: underline;
+      cursor: pointer;
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <h1>Модуль архиватора и шифровальщика файлов</h1>
+    <div class="subtitle">ООП-архитектура (VB.NET + Web Demo для GitHub Pages) — Deflate, RLE, XOR, AES-256</div>
+
+    <label for="fileInput">Исходный файл:</label>
+    <div class="row">
+      <input type="text" id="fileNameDisplay" class="grow" placeholder="Выберите файл..." readonly />
+      <input type="file" id="fileInput" style="display:none" />
+      <button type="button" class="btn" id="btnPickFile">Обзор...</button>
+    </div>
+
+    <div class="row">
+      <div class="grow">
+        <label for="algoSelect">Алгоритм обработки:</label>
+        <select id="algoSelect">
+          <option value="deflate">[Архивация] Deflate (LZ77 + Хаффман)</option>
+          <option value="rle">[Архивация] RLE (Run-Length Encoding)</option>
+          <option value="aes">[Шифрование] AES-256 (CBC + PBKDF2-SHA256)</option>
+          <option value="xor">[Шифрование] XOR-гаммирование с ключом</option>
+        </select>
+      </div>
+      <div>
+        <label>Режим работы:</label>
+        <div class="modes">
+          <label><input type="radio" name="mode" value="encode" checked /> Сжать / Зашифровать</label>
+          <label><input type="radio" name="mode" value="decode" /> Распаковать / Расшифровать</label>
+        </div>
+      </div>
+    </div>
+
+    <div class="row">
+      <div class="grow">
+        <label for="keyInput">Ключ / пароль (для алгоритмов шифрования):</label>
+        <input type="password" id="keyInput" placeholder="Введите пароль..." disabled />
+      </div>
+      <div class="grow" style="display:flex; align-items:flex-end;">
+        <button type="button" class="btn btn-primary" id="btnRun">Выполнить обработку</button>
+      </div>
+    </div>
+
+    <div class="stats" id="stats">Готов к работе. Выберите файл и алгоритм.</div>
+    <div class="log" id="log"></div>
+
+    <div class="download-bar" id="downloadBar">
+      <span id="downloadInfo">Файл готов</span>
+      <a class="download-link" id="downloadLink">Скачать результат</a>
+    </div>
+  </div>
+
+  <script>
+    const EXT = { deflate: ".dfl", rle: ".rle", aes: ".aes", xor: ".xor" };
+    let selectedFile = null;
+    let lastBlobUrl = null;
+
+    const fileInput = document.getElementById("fileInput");
+    const fileNameDisplay = document.getElementById("fileNameDisplay");
+    const algoSelect = document.getElementById("algoSelect");
+    const keyInput = document.getElementById("keyInput");
+    const statsEl = document.getElementById("stats");
+    const logEl = document.getElementById("log");
+    const downloadBar = document.getElementById("downloadBar");
+    const downloadInfo = document.getElementById("downloadInfo");
+    const downloadLink = document.getElementById("downloadLink");
+
+    function getMode() {
+      return document.querySelector('input[name="mode"]:checked').value;
+    }
+
+    function appendLog(line, isErr = false) {
+      const span = document.createElement("div");
+      span.style.color = isErr ? "#f87171" : "#34d399";
+      span.textContent = line;
+      logEl.appendChild(span);
+      logEl.scrollTop = logEl.scrollHeight;
+    }
+
+    function updateKeyState() {
+      const needsKey = algoSelect.value === "aes" || algoSelect.value === "xor";
+      keyInput.disabled = !needsKey;
+      if (!needsKey) keyInput.value = "";
+    }
+
+    algoSelect.addEventListener("change", updateKeyState);
+    document.getElementById("btnPickFile").addEventListener("click", () => fileInput.click());
+    fileInput.addEventListener("change", () => {
+      selectedFile = fileInput.files[0] || null;
+      fileNameDisplay.value = selectedFile ? selectedFile.name : "";
+    });
+
+    function rleEncode(bytes) {
+      if (!bytes.length) return new Uint8Array(0);
+      const out = [];
+      let i = 0;
+      while (i < bytes.length) {
+        const cur = bytes[i];
+        let run = 1;
+        while (i + run < bytes.length && bytes[i + run] === cur && run < 255) run++;
+        out.push(run, cur);
+        i += run;
+      }
+      return new Uint8Array(out);
+    }
+
+    function rleDecode(bytes) {
+      if (bytes.length % 2 !== 0) throw new Error("Повреждённый RLE-поток: нечётная длина.");
+      const out = [];
+      for (let i = 0; i < bytes.length; i += 2) {
+        const count = bytes[i];
+        const val = bytes[i + 1];
+        for (let j = 0; j < count; j++) out.push(val);
+      }
+      return new Uint8Array(out);
+    }
+
+    function xorTransform(bytes, password) {
+      const key = new TextEncoder().encode(password);
+      const out = new Uint8Array(bytes.length);
+      for (let i = 0; i < bytes.length; i++) out[i] = bytes[i] ^ key[i % key.length];
+      return out;
+    }
+
+    async function deflateTransform(bytes, mode) {
+      if (typeof CompressionStream === "undefined") {
+        throw new Error("Браузер не поддерживает CompressionStream API.");
+      }
+      const stream = new Blob([bytes]).stream().pipeThrough(
+        new CompressionStream(mode === "encode" ? "deflate-raw" : "inflate-raw")
+      );
+      const buf = await new Response(stream).arrayBuffer();
+      return new Uint8Array(buf);
+    }
+
+    async function deriveAesKey(password, salt, iterations = 100000) {
+      const enc = new TextEncoder();
+      const baseKey = await crypto.subtle.importKey("raw", enc.encode(password), "PBKDF2", false, ["deriveKey"]);
+      return crypto.subtle.deriveKey(
+        { name: "PBKDF2", salt, iterations, hash: "SHA-256" },
+        baseKey,
+        { name: "AES-CBC", length: 256 },
+        false,
+        ["encrypt", "decrypt"]
+      );
+    }
+
+    async function aesEncrypt(bytes, password) {
+      const salt = crypto.getRandomValues(new Uint8Array(16));
+      const iv = crypto.getRandomValues(new Uint8Array(16));
+      const key = await deriveAesKey(password, salt);
+      const cipherBuf = await crypto.subtle.encrypt({ name: "AES-CBC", iv }, key, bytes);
+      const cipherBytes = new Uint8Array(cipherBuf);
+      const out = new Uint8Array(32 + cipherBytes.length);
+      out.set(salt, 0);
+      out.set(iv, 16);
+      out.set(cipherBytes, 32);
+      return out;
+    }
+
+    async function aesDecrypt(bytes, password) {
+      if (bytes.length < 33) throw new Error("Некорректный формат AES-файла.");
+      const salt = bytes.slice(0, 16);
+      const iv = bytes.slice(16, 32);
+      const payload = bytes.slice(32);
+      const key = await deriveAesKey(password, salt);
+      const plainBuf = await crypto.subtle.decrypt({ name: "AES-CBC", iv }, key, payload);
+      return new Uint8Array(plainBuf);
+    }
+
+    document.getElementById("btnRun").addEventListener("click", async () => {
+      if (!selectedFile) {
+        statsEl.textContent = "Ошибка: сначала выберите файл.";
+        statsEl.style.color = "#f87171";
+        appendLog("[ERR] Файл не выбран.", true);
+        return;
+      }
+
+      const algo = algoSelect.value;
+      const mode = getMode();
+      const password = keyInput.value;
+
+      if ((algo === "aes" || algo === "xor") && !password) {
+        statsEl.textContent = "Ошибка: введите ключ или пароль.";
+        statsEl.style.color = "#f87171";
+        appendLog("[ERR] Не указан пароль для шифрования.", true);
+        return;
+      }
+
+      const t0 = performance.now();
+      try {
+        const inputBytes = new Uint8Array(await selectedFile.arrayBuffer());
+        let outputBytes;
+
+        if (algo === "rle") {
+          outputBytes = mode === "encode" ? rleEncode(inputBytes) : rleDecode(inputBytes);
+        } else if (algo === "xor") {
+          outputBytes = xorTransform(inputBytes, password);
+        } else if (algo === "deflate") {
+          outputBytes = await deflateTransform(inputBytes, mode);
+        } else if (algo === "aes") {
+          outputBytes = mode === "encode" ? await aesEncrypt(inputBytes, password) : await aesDecrypt(inputBytes, password);
+        }
+
+        const elapsed = Math.max(1, Math.round(performance.now() - t0));
+        const ratio = inputBytes.length === 0 ? 0 : (((1 - outputBytes.length / inputBytes.length) * 100)).toFixed(2);
+
+        statsEl.textContent = `До: ${inputBytes.length} байт | После: ${outputBytes.length} байт | Эффективность: ${ratio}% | Время: ${elapsed} мс`;
+        statsEl.style.color = "#34d399";
+        appendLog(`[OK] ${algo.toUpperCase()} (${mode}): ${selectedFile.name} (${elapsed} мс)`);
+
+        if (lastBlobUrl) URL.revokeObjectURL(lastBlobUrl);
+        const blob = new Blob([outputBytes], { type: "application/octet-stream" });
+        lastBlobUrl = URL.createObjectURL(blob);
+
+        const ext = EXT[algo];
+        const outName = mode === "encode"
+          ? `${selectedFile.name}${ext}`
+          : selectedFile.name.toLowerCase().endsWith(ext)
+            ? `${selectedFile.name.slice(0, -ext.length)}.restored`
+            : `${selectedFile.name}.decoded`;
+
+        downloadInfo.textContent = `Готово: ${outName} (${outputBytes.length} байт)`;
+        downloadLink.href = lastBlobUrl;
+        downloadLink.download = outName;
+        downloadBar.style.display = "flex";
+      } catch (err) {
+        const elapsed = Math.max(1, Math.round(performance.now() - t0));
+        statsEl.textContent = `Ошибка: ${err.message || "Сбой обработки"}`;
+        statsEl.style.color = "#f87171";
+        appendLog(`[ERR] ${err.message || "Сбой обработки"} (${elapsed} мс)`, true);
+      }
+    });
+  </script>
+</body>
+</html>
