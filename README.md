@@ -1,6 +1,23 @@
-﻿# ООП Модуль архиватора и шифровальщика файлов
+﻿# Модуль архиватора и шифровальщика файлов (VB.NET + Web)
 
-Курсовой проект по дисциплине «Объектно-ориентированное программирование» (VB.NET / Windows Forms + веб-демо для GitHub Pages).
+ООП-модуль на **Visual Basic.NET (Windows Forms)** и однофайловое веб-демо для **GitHub Pages**.
 
-- **Десктопный модуль (VB.NET):** `FileProcessorBase`, `RleCompressor`, `DeflateCompressor`, `XorCipher`, `Aes256Cipher`, `ProcessorFactory`, `MainForm`.
-- **Веб-версия (GitHub Pages):** `index.html` с поддержкой `Deflate`, `RLE`, `XOR` и `AES-256 (CBC + PBKDF2-SHA256)` прямо в браузере.
+## Быстрый старт
+
+- **Открыть в браузере (без установки):** https://hasangroup.github.io/file-crypto-archiver/
+- **Скачать готовый .exe и архив проекта:** https://github.com/HasanGroup/file-crypto-archiver/releases/latest
+- **Клонировать репозиторий:**
+  git clone https://github.com/HasanGroup/file-crypto-archiver.git
+
+## Как пользоваться
+
+1. **Веб-версия:** откройте ссылку GitHub Pages, выберите файл, алгоритм и режим (**Сжать / Зашифровать** или **Распаковать / Расшифровать**), при необходимости введите пароль и скачайте готовый файл.
+2. **Десктоп-версия (FileCryptoArchiver.exe):** скачайте FileCryptoArchiver.exe со страницы **Releases** и запустите на Windows.
+3. **Исходный код:** структуры классов лежат в Core/ и Algorithms/, интерфейс формы — в MainForm.vb, точка входа — в Program.vb.
+
+## Алгоритмы
+
+- **Deflate** — сжатие (LZ77 + Хаффман), ключ не нужен (тексты, код, документы).
+- **RLE** — сжатие (Run-Length Encoding), ключ не нужен (длинные повторы одинаковых байтов).
+- **AES-256** — шифрование (CBC + PBKDF2-SHA256), нужен пароль (надёжная защита файлов).
+- **XOR** — шифрование (гаммирование), нужен пароль (демонстрация и быстрое маскирование).
